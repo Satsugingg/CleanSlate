@@ -14,7 +14,7 @@ namespace CleanSlate.Installer;
 public static class InstallerEngine
 {
     public const string AppName = "CleanSlate";
-    public const string AppVersion = "1.0.0";
+    public const string AppVersion = "1.2.0";
     public const string Publisher = "CleanSlate";
 
     public static string GetTargetAppDirectory()
@@ -227,19 +227,17 @@ public static class InstallerEngine
                 throw new FileNotFoundException($"Installation failed: CleanSlate.exe was not created in '{targetDir}'.");
             }
 
-            // Ensure Uninstall.exe exists; if not extracted from payload, copy current Setup.exe as Uninstall.exe
-            if (!File.Exists(targetUninstallExe))
+            // Refresh Uninstall.exe from current Setup.exe so upgrades also update its icon and version
+            try
             {
-                try
+                string currentExe = Process.GetCurrentProcess().MainModule?.FileName ?? "";
+                if (File.Exists(currentExe) &&
+                    !string.Equals(Path.GetFullPath(currentExe), Path.GetFullPath(targetUninstallExe), StringComparison.OrdinalIgnoreCase))
                 {
-                    string currentExe = Process.GetCurrentProcess().MainModule?.FileName ?? "";
-                    if (File.Exists(currentExe))
-                    {
-                        File.Copy(currentExe, targetUninstallExe, overwrite: true);
-                    }
+                    File.Copy(currentExe, targetUninstallExe, overwrite: true);
                 }
-                catch { }
             }
+            catch { }
 
             // Create Start Menu Shortcuts
             if (createShortcuts)

@@ -1,9 +1,13 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using CleanSlate.Core;
 using CleanSlate.Settings.Services;
@@ -30,10 +34,17 @@ public partial class MainWindow : Window
 
     private readonly SettingsStore _store = new();
     private readonly UpdateCheckerService _updater = new();
+    private readonly LivePreviewLoader _previewLoader;
     private readonly DispatcherTimer _iconSizeSaveTimer;
     private readonly DispatcherTimer _customSizeSaveTimer;
     private DockSettingsModel _model = new();
+    private LivePreviewSnapshot? _previewSnapshot;
     private UpdateCheckResult? _pendingUpdate;
+    private static readonly DropShadowEffect PreviewLabelShadow = CreateFrozenLabelShadow();
+    private static readonly SolidColorBrush PreviewLabelBrush = CreateFrozenBrush(0xF5, 0xFF, 0xFF, 0xFF);
+    private static readonly SolidColorBrush PreviewGridCellBorderBrush = CreateFrozenBrush(0x28, 0x94, 0xA3, 0xB8);
+    private static readonly SolidColorBrush PreviewPlaceholderBg = CreateFrozenBrush(0x24, 0xFF, 0xFF, 0xFF);
+    private static readonly SolidColorBrush PreviewPlaceholderBorder = CreateFrozenBrush(0x38, 0xFF, 0xFF, 0xFF);
     private bool _isInitializing = true;
     private bool _isUpdatingCustomSizeUi;
     private ShortcutCaptureTarget _captureTarget = ShortcutCaptureTarget.None;
@@ -43,11 +54,18 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        UpdateStatusText.Text = $"Installed version: {UpdateCheckerService.CurrentVersionTag}";
+        _previewLoader = new LivePreviewLoader(_store.ConfigFilePath);
+
+        string versionTag = UpdateCheckerService.CurrentVersionTag;
+        SidebarVersionText.Text = $"{versionTag} · SETTINGS";
+        UpdateStatusText.Text = $"Installed version: {versionTag}";
+        AboutVersionText.Text = $"CleanSlate {versionTag}";
+        AboutInstallPathText.Text = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
         Rect work = SystemParameters.WorkArea;
-        MaxHeight = Math.Min(700.0, Math.Max(340.0, work.Height - 24.0));
-        MaxWidth = Math.Min(480.0, Math.Max(320.0, work.Width - 24.0));
+        Width = Math.Min(860.0, Math.Max(740.0, work.Width - 36.0));
+        Height = Math.Min(920.0, Math.Max(580.0, work.Height - 24.0));
+        MaxHeight = work.Height + 10.0;
 
         _iconSizeSaveTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -76,6 +94,8 @@ public partial class MainWindow : Window
         };
 
         LoadCurrentSettings();
+        ApplyActiveNavigationTab();
+        _ = LoadLivePreviewSnapshotAsync();
 
         SourceInitialized += (_, _) =>
         {
@@ -97,6 +117,441 @@ public partial class MainWindow : Window
         };
     }
 
+    // =========================================================================
+    // CUSTOM WINDOW CHROME & NAVIGATION
+    // =========================================================================
+
+    private void OnTitleBarMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2)
+        {
+            ToggleMaximizeRestore();
+            return;
+        }
+
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            if (WindowState == WindowState.Maximized)
+            {
+                Point screenPos = PointToScreen(e.GetPosition(this));
+                double relativeX = e.GetPosition(this).X / ActualWidth;
+                WindowState = WindowState.Normal;
+                Left = screenPos.X - (Width * relativeX);
+                Top = screenPos.Y - 20;
+            }
+
+            try
+            {
+                DragMove();
+            }
+            catch
+            {
+                // Ignore drag cancellation if mouse button released early.
+            }
+        }
+    }
+
+    private void OnMinimizeWindowClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeWindowClick(object sender, RoutedEventArgs e) => ToggleMaximizeRestore();
+
+    private void OnCloseWindowClick(object sender, RoutedEventArgs e) => Close();
+
+    private void ToggleMaximizeRestore()
+    {
+        WindowState = WindowState == WindowState.Maximized
+            ? WindowState.Normal
+            : WindowState.Maximized;
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        if (RootFrameBorder is null || MaximizeGlyph is null)
+        {
+            return;
+        }
+
+        if (WindowState == WindowState.Maximized)
+        {
+            RootFrameBorder.Margin = new Thickness(0);
+            RootFrameBorder.CornerRadius = new CornerRadius(0);
+            MaximizeGlyph.Data = Geometry.Parse("M 0,2.5 H 7 V 9.5 H 0 Z M 2.5,0 H 9.5 V 7");
+        }
+        else
+        {
+            RootFrameBorder.Margin = new Thickness(10);
+            RootFrameBorder.CornerRadius = new CornerRadius(14);
+            MaximizeGlyph.Data = Geometry.Parse("M 0,0 L 9,0 L 9,9 L 0,9 Z");
+        }
+    }
+
+    private void OnResizeGripDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        if (WindowState == WindowState.Maximized)
+        {
+            return;
+        }
+
+        double nextWidth = Math.Max(MinWidth, ActualWidth + e.HorizontalChange);
+        double nextHeight = Math.Max(MinHeight, ActualHeight + e.VerticalChange);
+        Width = nextWidth;
+        Height = nextHeight;
+    }
+
+    private void OnSidebarNavChanged(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded)
+        {
+            return;
+        }
+
+        ApplyActiveNavigationTab();
+        ContentScrollViewer?.ScrollToTop();
+    }
+
+    private void ApplyActiveNavigationTab()
+    {
+        if (LivePreviewCard is null || IconSizeCard is null || VisibilityCard is null ||
+            DockLayoutCard is null || ShortcutsCard is null || AdvancedCard is null || AboutCard is null)
+        {
+            return;
+        }
+
+        bool isAppearance = NavAppearanceRadio.IsChecked == true;
+        bool isLayout = NavLayoutRadio.IsChecked == true;
+        bool isShortcuts = NavShortcutsRadio.IsChecked == true;
+        bool isAdvanced = NavAdvancedRadio.IsChecked == true;
+        bool isAbout = NavAboutRadio.IsChecked == true;
+
+        LivePreviewCard.Visibility = (isAppearance || isLayout) ? Visibility.Visible : Visibility.Collapsed;
+        IconSizeCard.Visibility = isAppearance ? Visibility.Visible : Visibility.Collapsed;
+        VisibilityCard.Visibility = isAppearance ? Visibility.Visible : Visibility.Collapsed;
+        DockLayoutCard.Visibility = (isAppearance || isLayout) ? Visibility.Visible : Visibility.Collapsed;
+        ShortcutsCard.Visibility = isShortcuts ? Visibility.Visible : Visibility.Collapsed;
+        AdvancedCard.Visibility = isAdvanced ? Visibility.Visible : Visibility.Collapsed;
+        AboutCard.Visibility = isAbout ? Visibility.Visible : Visibility.Collapsed;
+
+        if (isAppearance)
+        {
+            PageTitleText.Text = "Appearance & Icons";
+            PageSubtitleText.Text = "Customize shortcut sizing, visibility, and dock behaviors.";
+        }
+        else if (isLayout)
+        {
+            PageTitleText.Text = "Dock & Grid Layout";
+            PageSubtitleText.Text = "Switch between Floating Dock and Mini Desktop mode and fine-tune dimensions.";
+        }
+        else if (isShortcuts)
+        {
+            PageTitleText.Text = "Shortcuts & Search";
+            PageSubtitleText.Text = "Configure your global summon hotkey and quick inline launcher search.";
+        }
+        else if (isAdvanced)
+        {
+            PageTitleText.Text = "Advanced Settings";
+            PageSubtitleText.Text = "Manage Windows startup integration and desktop shortcut synchronization.";
+        }
+        else
+        {
+            PageTitleText.Text = "About & Docs";
+            PageSubtitleText.Text = "Check for CleanSlate releases, inspect installation paths, and view project links.";
+        }
+    }
+
+    // =========================================================================
+    // AUTHENTIC LIVE DOCK PREVIEW
+    // =========================================================================
+
+    private static DropShadowEffect CreateFrozenLabelShadow()
+    {
+        var shadow = new DropShadowEffect
+        {
+            Color = Colors.Black,
+            BlurRadius = 4,
+            ShadowDepth = 1,
+            Direction = 270,
+            Opacity = 0.9
+        };
+        shadow.Freeze();
+        return shadow;
+    }
+
+    private static SolidColorBrush CreateFrozenBrush(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private async Task LoadLivePreviewSnapshotAsync()
+    {
+        try
+        {
+            LivePreviewSnapshot snapshot = await Task.Run(() => _previewLoader.LoadSnapshot());
+            _previewSnapshot = snapshot;
+            if (snapshot.Wallpaper is not null)
+            {
+                PreviewWallpaperImage.Source = snapshot.Wallpaper;
+            }
+            if (snapshot.RecycleBinIcon is not null)
+            {
+                PreviewCornerRecycleBinImage.Source = snapshot.RecycleBinIcon;
+            }
+
+            RefreshLivePreview();
+        }
+        catch
+        {
+            // Keep preview responsive even if icon extraction fails.
+        }
+    }
+
+    private void RefreshLivePreview()
+    {
+        if (PreviewDockFrame is null || PreviewItemsHost is null || PreviewMiniGridCanvas is null)
+        {
+            return;
+        }
+
+        int iconSize = Math.Clamp(_model.IconSize, 24, 96);
+        bool showLabels = _model.ShowLabels;
+        bool mini = _model.MiniDesktopMode;
+        bool showSettings = _model.ShowSettingsButton;
+        bool showCornerBin = _model.ShowCornerRecycleBin;
+
+        ActiveProfileBadgeText.Text = mini ? "Active Mode: Mini Desktop" : "Active Mode: Floating Dock";
+
+        double activeW = mini
+            ? (_model.MiniDesktopWidth >= 300 ? _model.MiniDesktopWidth : Math.Round(SystemParameters.WorkArea.Width * 0.5))
+            : _model.DockWidth;
+        double activeH = mini
+            ? (_model.MiniDesktopHeight >= 220 ? _model.MiniDesktopHeight : Math.Round(SystemParameters.WorkArea.Height * 0.5))
+            : _model.DockHeight;
+
+        PreviewDockFrame.Width = activeW;
+        PreviewDockFrame.Height = activeH;
+        PreviewCornerRecycleBin.Visibility = showCornerBin ? Visibility.Visible : Visibility.Collapsed;
+
+        double tileW = Math.Max(78.0, iconSize + 40.0);
+        double tileH = showLabels ? iconSize + 56.0 : iconSize + 24.0;
+        double labelW = Math.Max(68.0, tileW - 10.0);
+        double gapX = mini ? 8.0 : 6.0;
+        double gapY = 6.0;
+        double stepX = tileW + gapX;
+        double stepY = tileH + gapY;
+
+        double usableH = showCornerBin ? Math.Max(tileH, activeH - 28.0 - 38.0) : Math.Max(tileH, activeH - 28.0);
+        double usableW = Math.Max(tileW, activeW - 28.0);
+        (int cols, int rows) = CalculateGridSize(activeW, activeH, iconSize, showLabels, mini);
+        int visibleRows = Math.Max(1, (int)Math.Floor((usableH + gapY + 0.5) / stepY));
+        PreviewGridInfoText.Text = $"{cols} × {rows} grid · {Math.Round(activeW)} × {Math.Round(activeH)} px";
+
+        // Build effective list matching real CleanSlate SyncSettingsDockItem behavior
+        var effectiveItems = new List<PreviewDockItemData>();
+        PreviewDockItemData? savedSettingsItem = null;
+        if (_previewSnapshot is not null)
+        {
+            foreach (PreviewDockItemData item in _previewSnapshot.Items)
+            {
+                if (item.IsSettingsItem)
+                {
+                    savedSettingsItem = item;
+                    continue;
+                }
+                effectiveItems.Add(item);
+            }
+        }
+
+        if (showSettings)
+        {
+            effectiveItems.Add(savedSettingsItem ?? new PreviewDockItemData(
+                Id: LivePreviewLoader.SpecialSettingsId,
+                Name: "Settings",
+                Path: "cleanslate://settings",
+                IconPath: null,
+                GridCol: null,
+                GridRow: null,
+                IsSettingsItem: true,
+                Icon: _previewSnapshot?.SettingsIcon));
+        }
+
+        // Mini Desktop subtle grid cell outlines
+        PreviewMiniGridCanvas.Children.Clear();
+        if (mini)
+        {
+            PreviewMiniGridCanvas.Visibility = Visibility.Visible;
+            PreviewMiniGridCanvas.Width = usableW;
+            PreviewMiniGridCanvas.Height = usableH;
+            int drawRows = Math.Min(visibleRows, 8);
+            int drawCols = Math.Min(cols, 14);
+            for (int r = 0; r < drawRows; r++)
+            {
+                for (int c = 0; c < drawCols; c++)
+                {
+                    var cell = new Border
+                    {
+                        Width = tileW,
+                        Height = tileH,
+                        CornerRadius = new CornerRadius(10),
+                        BorderBrush = PreviewGridCellBorderBrush,
+                        BorderThickness = new Thickness(1),
+                        Background = Brushes.Transparent
+                    };
+                    Canvas.SetLeft(cell, c * stepX);
+                    Canvas.SetTop(cell, r * stepY);
+                    PreviewMiniGridCanvas.Children.Add(cell);
+                }
+            }
+        }
+        else
+        {
+            PreviewMiniGridCanvas.Visibility = Visibility.Collapsed;
+        }
+
+        // Render real dock tiles at exact CleanSlate coordinates
+        PreviewItemsHost.Children.Clear();
+        PreviewItemsHost.Width = usableW;
+        PreviewItemsHost.Height = usableH;
+
+        if (mini)
+        {
+            var occupied = new HashSet<(int Col, int Row)>();
+            int nextCol = 0;
+            int nextRow = 0;
+
+            foreach (PreviewDockItemData item in effectiveItems)
+            {
+                int targetCol;
+                int targetRow;
+                if (item.GridCol is int gc && gc >= 0 && gc < cols &&
+                    item.GridRow is int gr && gr >= 0 && gr < visibleRows &&
+                    occupied.Add((gc, gr)))
+                {
+                    targetCol = gc;
+                    targetRow = gr;
+                }
+                else
+                {
+                    while (nextRow < visibleRows && occupied.Contains((nextCol, nextRow)))
+                    {
+                        nextCol++;
+                        if (nextCol >= cols)
+                        {
+                            nextCol = 0;
+                            nextRow++;
+                        }
+                    }
+
+                    if (nextRow >= visibleRows)
+                    {
+                        continue;
+                    }
+
+                    targetCol = nextCol;
+                    targetRow = nextRow;
+                    occupied.Add((targetCol, targetRow));
+                }
+
+                UIElement tile = BuildPreviewTile(item, iconSize, tileW, tileH, labelW, showLabels);
+                Canvas.SetLeft(tile, targetCol * stepX);
+                Canvas.SetTop(tile, targetRow * stepY);
+                PreviewItemsHost.Children.Add(tile);
+            }
+        }
+        else
+        {
+            int maxVisible = cols * visibleRows;
+            int count = Math.Min(effectiveItems.Count, maxVisible);
+            for (int i = 0; i < count; i++)
+            {
+                int col = i % cols;
+                int row = i / cols;
+                UIElement tile = BuildPreviewTile(effectiveItems[i], iconSize, tileW, tileH, labelW, showLabels);
+                Canvas.SetLeft(tile, (col * stepX) + 3.0);
+                Canvas.SetTop(tile, (row * stepY) + 3.0);
+                PreviewItemsHost.Children.Add(tile);
+            }
+        }
+    }
+
+    private static UIElement BuildPreviewTile(
+        PreviewDockItemData item,
+        int iconSize,
+        double tileW,
+        double tileH,
+        double labelW,
+        bool showLabels)
+    {
+        var stack = new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+
+        if (item.Icon is not null)
+        {
+            var img = new Image
+            {
+                Source = item.Icon,
+                Width = iconSize,
+                Height = iconSize,
+                Stretch = Stretch.Uniform,
+                StretchDirection = StretchDirection.Both,
+                Margin = new Thickness(0, 0, 0, 6),
+                SnapsToDevicePixels = true
+            };
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            stack.Children.Add(img);
+        }
+        else
+        {
+            var fallback = new Border
+            {
+                Width = iconSize,
+                Height = iconSize,
+                CornerRadius = new CornerRadius(10),
+                Background = PreviewPlaceholderBg,
+                BorderBrush = PreviewPlaceholderBorder,
+                BorderThickness = new Thickness(1),
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            stack.Children.Add(fallback);
+        }
+
+        if (showLabels)
+        {
+            var label = new TextBlock
+            {
+                Text = item.Name,
+                FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
+                FontSize = 12,
+                Foreground = PreviewLabelBrush,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 14.5,
+                MaxHeight = 29,
+                Width = labelW,
+                Effect = PreviewLabelShadow
+            };
+            TextOptions.SetTextFormattingMode(label, TextFormattingMode.Display);
+            stack.Children.Add(label);
+        }
+
+        return new Border
+        {
+            Width = tileW,
+            Height = tileH,
+            Padding = new Thickness(6, 8, 6, 8),
+            Background = Brushes.Transparent,
+            Child = stack
+        };
+    }
+
+    // =========================================================================
+    // SETTINGS LOAD / SAVE / INTERACTIONS
+    // =========================================================================
+
     private void LoadCurrentSettings()
     {
         _isInitializing = true;
@@ -113,6 +568,7 @@ public partial class MainWindow : Window
             LaunchOnStartupToggle.IsChecked = _model.AutoLaunchOnStartup;
             RefreshDockSizeUi();
             RefreshShortcutButtonsUi();
+            RefreshLivePreview();
         }
         finally
         {
@@ -154,6 +610,7 @@ public partial class MainWindow : Window
         }
 
         UpdateCustomSizeTextBoxes();
+        RefreshLivePreview();
     }
 
     private void UpdateCustomSizeTextBoxes()
@@ -236,13 +693,17 @@ public partial class MainWindow : Window
     {
         if (selected)
         {
-            btn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
-            btn.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+            btn.Background = new SolidColorBrush(Color.FromRgb(0x19, 0x35, 0x4E));
+            btn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+            btn.Foreground = new SolidColorBrush(Color.FromRgb(0xF0, 0xF9, 0xFF));
+            btn.FontWeight = FontWeights.SemiBold;
         }
         else
         {
+            btn.ClearValue(BackgroundProperty);
             btn.ClearValue(BorderBrushProperty);
             btn.ClearValue(ForegroundProperty);
+            btn.ClearValue(FontWeightProperty);
         }
     }
 
@@ -284,8 +745,8 @@ public partial class MainWindow : Window
         if (isCapturing)
         {
             button.Content = "Press key...";
-            button.BorderBrush = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
-            button.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+            button.BorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+            button.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
         }
         else
         {
@@ -434,8 +895,41 @@ public partial class MainWindow : Window
 
         _model.IconSize = Math.Clamp(size, 24, 96);
         UpdateCustomSizeTextBoxes();
+        RefreshLivePreview();
         _iconSizeSaveTimer.Stop();
         _iconSizeSaveTimer.Start();
+    }
+
+    private void OnIconSizeStepDownClick(object sender, RoutedEventArgs e)
+    {
+        IconSizeSlider.Value = Math.Max(IconSizeSlider.Minimum, IconSizeSlider.Value - 4);
+    }
+
+    private void OnIconSizeStepUpClick(object sender, RoutedEventArgs e)
+    {
+        IconSizeSlider.Value = Math.Min(IconSizeSlider.Maximum, IconSizeSlider.Value + 4);
+    }
+
+    private void OnColsStepUpClick(object sender, RoutedEventArgs e) => StepGridInput(CustomColsTextBox, +1);
+
+    private void OnColsStepDownClick(object sender, RoutedEventArgs e) => StepGridInput(CustomColsTextBox, -1);
+
+    private void OnRowsStepUpClick(object sender, RoutedEventArgs e) => StepGridInput(CustomRowsTextBox, +1);
+
+    private void OnRowsStepDownClick(object sender, RoutedEventArgs e) => StepGridInput(CustomRowsTextBox, -1);
+
+    private void StepGridInput(TextBox target, int delta)
+    {
+        if (!int.TryParse(target.Text.Trim(), out int current))
+        {
+            current = 4;
+        }
+
+        int next = Math.Clamp(current + delta, 1, 20);
+        target.Text = next.ToString(CultureInfo.InvariantCulture);
+        _lastCustomEditSource = CustomEditSource.ColsRows;
+        _customSizeSaveTimer.Stop();
+        ApplyCustomSizeCore();
     }
 
     private void OnCustomColsRowsTextChanged(object sender, TextChangedEventArgs e)
@@ -650,6 +1144,7 @@ public partial class MainWindow : Window
         }
         RefreshDockSizeUi();
         RefreshShortcutButtonsUi();
+        RefreshLivePreview();
         _store.Save(_model);
         _store.NotifyRunningCleanSlate();
     }
@@ -671,7 +1166,7 @@ public partial class MainWindow : Window
     {
         TransferIconsButton.IsEnabled = false;
         TransferStatusText.Text = "Transferring desktop shortcuts and files into app dock...";
-        TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+        TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
 
         try
         {
@@ -680,18 +1175,18 @@ public partial class MainWindow : Window
             if (result.TransferredCount > 0)
             {
                 TransferStatusText.Text = $"Transferred {result.TransferredCount} {itemNoun} back into the app dock.";
-                TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84));
+                TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80));
             }
             else
             {
                 TransferStatusText.Text = "All desktop shortcuts are already managed in the app dock.";
-                TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+                TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
             }
         }
         catch (Exception ex)
         {
             TransferStatusText.Text = $"Transfer failed: {ex.Message}";
-            TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50));
+            TransferStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
         }
         finally
         {
@@ -703,7 +1198,7 @@ public partial class MainWindow : Window
     {
         RestoreIconsButton.IsEnabled = false;
         RestoreStatusText.Text = "Restoring icons and original desktop positions...";
-        RestoreStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+        RestoreStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
 
         RestoreDesktopResult result;
         try
@@ -723,7 +1218,7 @@ public partial class MainWindow : Window
                 : result.PositionsRestoredCount > 0
                     ? $"Restored {result.RestoredCount} {itemNoun} & Recycle Bin to their original positions."
                     : $"Restored {result.RestoredCount} {itemNoun} & Recycle Bin onto your desktop.";
-        RestoreStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+        RestoreStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
     }
 
     private async void OnCheckForUpdatesClick(object sender, RoutedEventArgs e)
@@ -732,7 +1227,7 @@ public partial class MainWindow : Window
         InstallUpdateButton.Visibility = Visibility.Collapsed;
         _pendingUpdate = null;
         UpdateStatusText.Text = $"Checking GitHub Releases (current: {UpdateCheckerService.CurrentVersionTag})...";
-        UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+        UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
 
         try
         {
@@ -740,14 +1235,14 @@ public partial class MainWindow : Window
             if (!result.IsUpdateAvailable)
             {
                 UpdateStatusText.Text = $"You are up to date ({result.CurrentTag}).";
-                UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84));
+                UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80));
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(result.DownloadUrl))
             {
                 UpdateStatusText.Text = $"Release {result.LatestTag} found, but CleanSlate-Setup.exe is not attached yet.";
-                UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xB7, 0x4D));
+                UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
                 return;
             }
 
@@ -755,13 +1250,13 @@ public partial class MainWindow : Window
             double sizeMb = result.AssetSizeBytes > 0 ? result.AssetSizeBytes / (1024.0 * 1024.0) : 0;
             string sizeSuffix = sizeMb > 0 ? $" ({sizeMb:0.0} MB)" : string.Empty;
             UpdateStatusText.Text = $"Update available: {result.LatestTag}{sizeSuffix}. Click Install Update to upgrade automatically.";
-            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84));
+            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80));
             InstallUpdateButton.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
         {
             UpdateStatusText.Text = $"Update check failed: {ex.Message}";
-            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50));
+            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
         }
         finally
         {
@@ -779,7 +1274,7 @@ public partial class MainWindow : Window
         CheckUpdatesButton.IsEnabled = false;
         InstallUpdateButton.IsEnabled = false;
         UpdateStatusText.Text = $"Downloading {_pendingUpdate.LatestTag}...";
-        UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x64, 0xB5, 0xF6));
+        UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
 
         Progress<double> progress = new(percent =>
         {
@@ -790,15 +1285,51 @@ public partial class MainWindow : Window
         {
             await _updater.DownloadAndInstallAsync(downloadUrl, progress);
             UpdateStatusText.Text = "Installing update and restarting CleanSlate...";
-            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84));
+            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80));
             Application.Current.Shutdown();
         }
         catch (Exception ex)
         {
             UpdateStatusText.Text = $"Update failed: {ex.Message}";
-            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50));
+            UpdateStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
             CheckUpdatesButton.IsEnabled = true;
             InstallUpdateButton.IsEnabled = true;
+        }
+    }
+
+    private void OnOpenGitHubClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "https://github.com/Satsugingg/CleanSlate",
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            // Ignore browser launch failures.
+        }
+    }
+
+    private void OnOpenInstallFolderClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string dir = AppContext.BaseDirectory;
+            if (Directory.Exists(dir))
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = dir,
+                    UseShellExecute = true
+                });
+            }
+        }
+        catch
+        {
+            // Ignore explorer launch failures.
         }
     }
 
@@ -821,6 +1352,7 @@ public partial class MainWindow : Window
             if (_captureTarget == ShortcutCaptureTarget.None)
             {
                 LoadCurrentSettings();
+                _ = LoadLivePreviewSnapshotAsync();
             }
 
             if (WindowState == WindowState.Minimized)

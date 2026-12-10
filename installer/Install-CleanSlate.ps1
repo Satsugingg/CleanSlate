@@ -137,7 +137,7 @@ Write-Host ">>> Registering in Windows Add/Remove Programs..." -ForegroundColor 
 $uninstallPath = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CleanSlate"
 if (-not (Test-Path $uninstallPath)) { New-Item -Path $uninstallPath -Force | Out-Null }
 Set-ItemProperty -Path $uninstallPath -Name "DisplayName" -Value "CleanSlate"
-Set-ItemProperty -Path $uninstallPath -Name "DisplayVersion" -Value "1.0.0"
+Set-ItemProperty -Path $uninstallPath -Name "DisplayVersion" -Value "1.2.0"
 Set-ItemProperty -Path $uninstallPath -Name "Publisher" -Value "CleanSlate"
 Set-ItemProperty -Path $uninstallPath -Name "DisplayIcon" -Value "$mainExe,0"
 Set-ItemProperty -Path $uninstallPath -Name "InstallLocation" -Value $targetDir

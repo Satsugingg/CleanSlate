@@ -78,6 +78,7 @@ public sealed class ConfigService : IDisposable
             loaded.Items ??= new();
 
             NormalizeSettings(loaded.Settings);
+            bool prunedMissing = PruneMissingItems(loaded.Items);
             bool deduplicated = DeduplicateItems(loaded.Items);
 
             bool migratedLegacyGroups = false;
@@ -88,7 +89,7 @@ public sealed class ConfigService : IDisposable
 
             Config = loaded;
             RecordDiskSnapshotStamp();
-            if (migratedLegacyGroups || deduplicated)
+            if (migratedLegacyGroups || deduplicated || prunedMissing)
             {
                 await SaveAsync().ConfigureAwait(false);
             }
@@ -169,6 +170,7 @@ public sealed class ConfigService : IDisposable
 
             if (loaded.Items is not null && Volatile.Read(ref _pendingSaves) == 0)
             {
+                PruneMissingItems(loaded.Items);
                 ReconcileItems(loaded.Items);
             }
 
@@ -239,7 +241,52 @@ public sealed class ConfigService : IDisposable
             Config.Items.Add(existingSettings);
         }
 
+        PruneMissingItems(Config.Items);
         DeduplicateItems(Config.Items);
+    }
+
+    /// <summary>
+    /// Removes stale entries whose backing shortcut/file no longer exists on local disk so dead empty tiles never appear.
+    /// </summary>
+    public static bool PruneMissingItems(System.Collections.ObjectModel.ObservableCollection<DockItem> items)
+    {
+        if (items is null || items.Count == 0)
+        {
+            return false;
+        }
+
+        bool removedAny = false;
+        for (int i = items.Count - 1; i >= 0; i--)
+        {
+            DockItem item = items[i];
+            if (string.Equals(item.Id, "__cleanslate_settings__", StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(item.Path) &&
+                 item.Path.StartsWith("cleanslate://", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(item.Path))
+            {
+                items.RemoveAt(i);
+                removedAny = true;
+                continue;
+            }
+
+            // Skip UNC/network paths to avoid stalling UI on offline shares.
+            if (item.Path.StartsWith(@"\\", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (!File.Exists(item.Path) && !Directory.Exists(item.Path))
+            {
+                items.RemoveAt(i);
+                removedAny = true;
+            }
+        }
+
+        return removedAny;
     }
 
     public static bool DeduplicateItems(System.Collections.ObjectModel.ObservableCollection<DockItem> items)

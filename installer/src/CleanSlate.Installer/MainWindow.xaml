@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="CleanSlate Setup"
+        Icon="Assets/CleanSlate.ico"
         Width="460"
         SizeToContent="Height"
         ResizeMode="CanMinimize"
@@ -67,9 +68,12 @@
 
         <!-- App Banner -->
         <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,20">
-            <Border Width="52" Height="52" CornerRadius="12" Background="#1E64B5F6" BorderBrush="#4064B5F6" BorderThickness="1.5" Margin="0,0,16,0">
-                <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="#FF64B5F6" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
+            <Image Source="Assets/CleanSlate.ico"
+                   Width="52"
+                   Height="52"
+                   Margin="0,0,16,0"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   VerticalAlignment="Center" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock x:Name="HeroTitleText" Text="CleanSlate Setup" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" />
                 <TextBlock x:Name="HeroSubtitleText" Text="The sleek, modern desktop dock for Windows." FontSize="12.5" Foreground="#A0A0AA" Margin="0,3,0,0" />
@@ -151,7 +155,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="VersionText" Grid.Column="0" Text="v1.0.0" FontSize="11.5" Foreground="#66666E" VerticalAlignment="Center" />
+                <TextBlock x:Name="VersionText" Grid.Column="0" Text="v1.2.0" FontSize="11.5" Foreground="#66666E" VerticalAlignment="Center" />
 
                 <Button x:Name="CancelButton"
                         Grid.Column="1"

@@ -27,7 +27,9 @@ if (Test-Path $distDir) {
 
 Write-Host ">>> [2/4] Publishing CleanSlate core & settings (ReadyToRun win-x64)..." -ForegroundColor Cyan
 & $dotnet publish (Join-Path $rootDir "CleanSlate\CleanSlate.csproj") -c $Configuration -r win-x64 --self-contained false -p:PublishReadyToRun=true -p:DebugType=None -p:DebugSymbols=false -o $stagingDir
+if ($LASTEXITCODE -ne 0) { throw "CleanSlate publish failed with exit code $LASTEXITCODE" }
 & $dotnet publish (Join-Path $rootDir "CleanSlate.Settings\CleanSlate.Settings.csproj") -c $Configuration -r win-x64 --self-contained false -p:PublishReadyToRun=true -p:DebugType=None -p:DebugSymbols=false -o $stagingDir
+if ($LASTEXITCODE -ne 0) { throw "CleanSlate.Settings publish failed with exit code $LASTEXITCODE" }
 
 Write-Host ">>> [3/4] Archiving payload into payload.zip..." -ForegroundColor Cyan
 if (Test-Path $payloadZip) { Remove-Item $payloadZip -Force }
@@ -35,6 +37,7 @@ Compress-Archive -Path "$stagingDir\*" -DestinationPath $payloadZip -Compression
 
 Write-Host ">>> [4/4] Building self-contained CleanSlate-Setup.exe with embedded payload..." -ForegroundColor Cyan
 & $dotnet publish (Join-Path $installerProjectDir "CleanSlate.Installer.csproj") -c $Configuration -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o $distDir
+if ($LASTEXITCODE -ne 0) { throw "CleanSlate.Installer publish failed with exit code $LASTEXITCODE" }
 
 # Clean up temporary staging
 Remove-Item $payloadZip -Force -ErrorAction SilentlyContinue

@@ -3,19 +3,248 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="CleanSlate Settings"
         Icon="Assets/CleanSlate.ico"
-        Width="468"
-        MaxHeight="680"
-        SizeToContent="Height"
-        ResizeMode="CanMinimize"
+        Width="860"
+        Height="760"
+        MinWidth="740"
+        MinHeight="560"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        Background="#141416"
-        Foreground="#F2FFFFFF"
+        Foreground="#F1F5F9"
         FontFamily="Segoe UI Variable Text, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
         PreviewKeyDown="OnWindowPreviewKeyDown"
-        Deactivated="OnWindowDeactivated">
+        Deactivated="OnWindowDeactivated"
+        StateChanged="OnWindowStateChanged">
 
     <Window.Resources>
-        <!-- Windows 11 Style Toggle Switch -->
+        <!-- Brand Gradient Brushes -->
+        <LinearGradientBrush x:Key="BrandAccentBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#22D3EE" Offset="0.0" />
+            <GradientStop Color="#38BDF8" Offset="0.35" />
+            <GradientStop Color="#6366F1" Offset="0.72" />
+            <GradientStop Color="#8B5CF6" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="ApplyButtonBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#22D3EE" Offset="0.0" />
+            <GradientStop Color="#38BDF8" Offset="0.32" />
+            <GradientStop Color="#6366F1" Offset="0.72" />
+            <GradientStop Color="#8B5CF6" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="ApplyButtonHoverBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#38E4FA" Offset="0.0" />
+            <GradientStop Color="#56CAFA" Offset="0.32" />
+            <GradientStop Color="#777AF7" Offset="0.72" />
+            <GradientStop Color="#9D72FA" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="NavActiveBorderBrush" StartPoint="0,0.5" EndPoint="1,0.5">
+            <GradientStop Color="#22D3EE" Offset="0.0" />
+            <GradientStop Color="#60A5FA" Offset="0.5" />
+            <GradientStop Color="#8B5CF6" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="WindowBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#141923" Offset="0.0" />
+            <GradientStop Color="#11161F" Offset="0.55" />
+            <GradientStop Color="#101722" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="SidebarBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#161C27" Offset="0.0" />
+            <GradientStop Color="#121722" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <!-- Blueprint Grid Background for Live Preview -->
+        <DrawingBrush x:Key="PreviewGridBrush"
+                      TileMode="Tile"
+                      Viewport="0,0,22,22"
+                      ViewportUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#131924">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,22,22" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing>
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="#1C2535" Thickness="1" />
+                        </GeometryDrawing.Pen>
+                        <GeometryDrawing.Geometry>
+                            <GeometryGroup>
+                                <LineGeometry StartPoint="0,22" EndPoint="22,22" />
+                                <LineGeometry StartPoint="22,0" EndPoint="22,22" />
+                            </GeometryGroup>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <!-- Custom Thin Dark ScrollBar -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="7" />
+            <Setter Property="MinWidth" Value="7" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent" Margin="0,4,2,4">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="ThumbBar"
+                                                        Background="#324056"
+                                                        CornerRadius="3.5" />
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbBar" Property="Background" Value="#4B6080" />
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="ThumbBar" Property="Background" Value="#38BDF8" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Titlebar Window Control Button -->
+        <Style x:Key="TitleBarButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="38" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#1E293B" />
+                                <Setter Property="Foreground" Value="#F8FAFC" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#273549" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TitleBarCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource TitleBarButtonStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#DC2626" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#B91C1C" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Sidebar Navigation Item (RadioButton) -->
+        <Style x:Key="SidebarNavButtonStyle" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="SidebarNavigation" />
+            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <!-- Soft glow behind active pill -->
+                            <Border x:Name="ActiveGlow"
+                                    CornerRadius="10"
+                                    Background="#1838BDF8"
+                                    Opacity="0">
+                                <Border.Effect>
+                                    <BlurEffect Radius="12" />
+                                </Border.Effect>
+                            </Border>
+
+                            <Border x:Name="PillBorder"
+                                    CornerRadius="10"
+                                    Padding="13,10"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="1.2">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path x:Name="IconPath"
+                                          Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Width="15"
+                                          Height="15"
+                                          Stretch="Uniform"
+                                          Stroke="{TemplateBinding Foreground}"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Fill="Transparent"
+                                          Margin="0,0,11,0"
+                                          VerticalAlignment="Center" />
+                                    <ContentPresenter VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PillBorder" Property="Background" Value="#12FFFFFF" />
+                                <Setter Property="Foreground" Value="#E2E8F0" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ActiveGlow" Property="Opacity" Value="0.65" />
+                                <Setter TargetName="PillBorder" Property="Background" Value="#1B2538" />
+                                <Setter TargetName="PillBorder" Property="BorderBrush" Value="{StaticResource NavActiveBorderBrush}" />
+                                <Setter TargetName="IconPath" Property="Stroke" Value="#38BDF8" />
+                                <Setter Property="Foreground" Value="#F8FAFC" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Modern Glass Toggle Switch -->
         <Style x:Key="FluentToggleSwitchStyle" TargetType="CheckBox">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -23,37 +252,54 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <Border x:Name="Track"
-                                Width="40"
-                                Height="22"
-                                CornerRadius="11"
-                                Background="#26FFFFFF"
-                                BorderBrush="#38FFFFFF"
+                                Width="44"
+                                Height="24"
+                                CornerRadius="12"
+                                Background="#323F54"
+                                BorderBrush="#465670"
                                 BorderThickness="1">
                             <Ellipse x:Name="Thumb"
-                                     Width="14"
-                                     Height="14"
-                                     Margin="3,0"
+                                     Width="18"
+                                     Height="18"
+                                     Margin="2.5,0"
                                      HorizontalAlignment="Left"
                                      VerticalAlignment="Center"
-                                     Fill="#D8FFFFFF" />
+                                     Fill="#F8FAFC">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect ShadowDepth="1" BlurRadius="4" Opacity="0.35" Color="#000000" />
+                                </Ellipse.Effect>
+                            </Ellipse>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#36FFFFFF" />
+                                <Setter TargetName="Track" Property="Background" Value="#3E4E68" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#FF64B5F6" />
-                                <Setter TargetName="Track" Property="BorderBrush" Value="#FF64B5F6" />
+                                <Setter TargetName="Track" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#22D3EE" Offset="0" />
+                                            <GradientStop Color="#38BDF8" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="#56D2FA" />
                                 <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
-                                <Setter TargetName="Thumb" Property="Fill" Value="#FF111111" />
+                                <Setter TargetName="Thumb" Property="Fill" Value="#FFFFFF" />
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsChecked" Value="True" />
                                     <Condition Property="IsMouseOver" Value="True" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Track" Property="Background" Value="#FF80C4F8" />
-                                <Setter TargetName="Track" Property="BorderBrush" Value="#FF80C4F8" />
+                                <Setter TargetName="Track" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#3EE4FA" Offset="0" />
+                                            <GradientStop Color="#60CEFA" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -61,14 +307,90 @@
             </Setter>
         </Style>
 
-        <!-- Secondary Action Button -->
+        <!-- Custom Glowing Cyan Slider -->
+        <Style x:Key="CyanGlowSliderStyle" TargetType="Slider">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Height="26">
+                            <!-- Full background track -->
+                            <Border Height="5"
+                                    CornerRadius="2.5"
+                                    Background="#273245"
+                                    VerticalAlignment="Center" />
+
+                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="5"
+                                                        CornerRadius="2.5,0,0,2.5"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Background>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="#22D3EE" Offset="0" />
+                                                            <GradientStop Color="#38BDF8" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Border.Background>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="16" Background="Transparent" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="18" Height="18">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid>
+                                                    <Ellipse x:Name="ThumbOuter"
+                                                             Width="18"
+                                                             Height="18"
+                                                             Fill="#38BDF8"
+                                                             Stroke="#BAE6FD"
+                                                             StrokeThickness="1.5">
+                                                        <Ellipse.Effect>
+                                                            <DropShadowEffect ShadowDepth="0" BlurRadius="10" Opacity="0.7" Color="#38BDF8" />
+                                                        </Ellipse.Effect>
+                                                    </Ellipse>
+                                                    <Ellipse Width="7" Height="7" Fill="#E0F2FE" />
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbOuter" Property="Fill" Value="#60D5FA" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Secondary Glass Action Button -->
         <Style x:Key="ActionButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="#1AFFFFFF" />
-            <Setter Property="BorderBrush" Value="#28FFFFFF" />
+            <Setter Property="Background" Value="#1E2736" />
+            <Setter Property="BorderBrush" Value="#313E54" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Foreground" Value="#F0FFFFFF" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="13,6" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -77,17 +399,17 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
+                                CornerRadius="7"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2AFFFFFF" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#40FFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="#273347" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#465978" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="#18202D" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -98,659 +420,1332 @@
             </Setter>
         </Style>
 
-        <!-- Grouped Section Card Container -->
-        <Style x:Key="GroupCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="#1A1A1E" />
-            <Setter Property="BorderBrush" Value="#16FFFFFF" />
+        <!-- Primary Gradient Action Button (Apply Changes / Install Update) -->
+        <Style x:Key="PrimaryGradientButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource ApplyButtonBrush}" />
+            <Setter Property="BorderBrush" Value="#40FFFFFF" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Margin" Value="0,0,0,14" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="15,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <Border.Effect>
+                                <DropShadowEffect ShadowDepth="0" BlurRadius="10" Opacity="0.35" Color="#38BDF8" />
+                            </Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource ApplyButtonHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact Stepper Button (- / +) -->
+        <Style x:Key="StepperButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#171E2B" />
+            <Setter Property="BorderBrush" Value="#2D3A4F" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#CBD5E1" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#243044" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#38BDF8" />
+                                <Setter Property="Foreground" Value="#FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#141A26" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tiny Inline Up/Down Spinner Button -->
+        <Style x:Key="TinySpinButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#7C8EA8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="2">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#243248" />
+                                <Setter Property="Foreground" Value="#38BDF8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Segmented Preset Button -->
+        <Style x:Key="PresetSegmentButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1A2231" />
+            <Setter Property="BorderBrush" Value="#2B374C" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="13,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#232E42" />
+                                <Setter Property="Foreground" Value="#F1F5F9" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Dark Rounded Numeric TextBox -->
+        <Style x:Key="DarkInputTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#121822" />
+            <Setter Property="BorderBrush" Value="#2D3A4F" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#F8FAFC" />
+            <Setter Property="CaretBrush" Value="#38BDF8" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="2,0" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#38BDF8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Glass Card Style -->
+        <Style x:Key="GlassCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="#19202D" />
+            <Setter Property="BorderBrush" Value="#273245" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,11" />
+        </Style>
+
+        <!-- Card Header Bar -->
+        <Style x:Key="CardHeaderBorderStyle" TargetType="Border">
+            <Setter Property="Padding" Value="15,9" />
+            <Setter Property="BorderBrush" Value="#232E40" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Background" Value="#1D2534" />
+            <Setter Property="CornerRadius" Value="11,11,0,0" />
         </Style>
 
         <!-- Setting Row Container -->
         <Style x:Key="SettingRowStyle" TargetType="Border">
-            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Padding" Value="15,10" />
             <Setter Property="Background" Value="Transparent" />
         </Style>
 
         <!-- Subtle Row Divider -->
         <Style x:Key="RowDividerStyle" TargetType="Border">
             <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="#0DFFFFFF" />
-            <Setter Property="Margin" Value="14,0" />
-        </Style>
-
-        <!-- Section Category Header -->
-        <Style x:Key="SectionHeaderStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#78C8FF" />
-            <Setter Property="Margin" Value="2,0,0,6" />
+            <Setter Property="Background" Value="#232E40" />
+            <Setter Property="Margin" Value="16,0" />
         </Style>
     </Window.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  BorderThickness="0">
-        <StackPanel Margin="18,16,18,18">
-            <!-- Header -->
-            <Grid Margin="0,0,0,14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Image Source="Assets/CleanSlate.ico"
-                               Width="22"
-                               Height="22"
-                               Margin="0,0,10,0"
-                               RenderOptions.BitmapScalingMode="HighQuality"
+    <!-- Outer Shadow + Rounded Frame -->
+    <Border x:Name="RootFrameBorder"
+            Margin="10"
+            CornerRadius="14"
+            Background="{StaticResource WindowBackgroundBrush}"
+            BorderBrush="#2C384D"
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect ShadowDepth="6" BlurRadius="22" Opacity="0.58" Color="#000000" />
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="42" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- ============================================================= -->
+            <!-- CUSTOM TOP TITLE BAR                                          -->
+            <!-- ============================================================= -->
+            <Border Grid.Row="0"
+                    Background="#181F2D"
+                    BorderBrush="#222D40"
+                    BorderThickness="0,0,0,1"
+                    CornerRadius="13,13,0,0"
+                    MouseLeftButtonDown="OnTitleBarMouseLeftButtonDown">
+                <Grid>
+                    <TextBlock Text="CleanSlate Settings"
+                               FontSize="12.5"
+                               FontWeight="Medium"
+                               Foreground="#B8C5DA"
+                               HorizontalAlignment="Center"
                                VerticalAlignment="Center" />
-                        <TextBlock Text="CleanSlate"
-                                   FontSize="20"
-                                   FontWeight="SemiBold"
-                                   Foreground="#FFFFFFFF" />
-                        <Border Margin="10,0,0,0"
-                                Padding="6,2"
-                                CornerRadius="4"
-                                Background="#2064B5F6"
-                                BorderBrush="#4064B5F6"
-                                BorderThickness="1"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="SETTINGS"
-                                       FontSize="9"
-                                       FontWeight="Bold"
-                                       Foreground="#78C8FF" />
-                        </Border>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Margin="0,0,8,0">
+                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                                Click="OnMinimizeWindowClick"
+                                ToolTip="Minimize">
+                            <Path Data="M 0,4 L 10,4"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" />
+                        </Button>
+                        <Button Style="{StaticResource TitleBarButtonStyle}"
+                                Click="OnMaximizeWindowClick"
+                                ToolTip="Maximize / Restore">
+                            <Path x:Name="MaximizeGlyph"
+                                  Data="M 0,0 L 9,0 L 9,9 L 0,9 Z"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.2"
+                                  Fill="Transparent" />
+                        </Button>
+                        <Button Style="{StaticResource TitleBarCloseButtonStyle}"
+                                Click="OnCloseWindowClick"
+                                ToolTip="Close">
+                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.35"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" />
+                        </Button>
                     </StackPanel>
-                    <TextBlock Text="Changes save automatically and apply immediately on summon."
-                               FontSize="11.5"
-                               Foreground="#80FFFFFF"
-                               Margin="0,3,0,0" />
-                </StackPanel>
-            </Grid>
-
-            <!-- ========================================================= -->
-            <!-- 1. APPEARANCE & ICONS                                      -->
-            <!-- ========================================================= -->
-            <TextBlock Text="Appearance &amp; Icons" Style="{StaticResource SectionHeaderStyle}" />
-
-            <Border Style="{StaticResource GroupCardStyle}">
-                <StackPanel>
-                    <!-- Icon Size Slider -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Icon Size"
-                                               FontSize="13.5"
-                                               FontWeight="SemiBold"
-                                               Foreground="#F0FFFFFF" />
-                                    <TextBlock Text="Adjust shortcut icon dimensions in Dock and Mini Desktop modes."
-                                               FontSize="11.5"
-                                               Foreground="#7AFFFFFF"
-                                               TextWrapping="Wrap"
-                                               Margin="0,2,0,0" />
-                                </StackPanel>
-                                <TextBlock x:Name="IconSizeValueText"
-                                           Grid.Column="1"
-                                           Text="48 px"
-                                           FontSize="12.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#78C8FF"
-                                           VerticalAlignment="Center" />
-                            </Grid>
-                            <Slider x:Name="IconSizeSlider"
-                                    Grid.Row="1"
-                                    Margin="0,9,0,2"
-                                    Minimum="24"
-                                    Maximum="96"
-                                    TickFrequency="4"
-                                    IsSnapToTickEnabled="True"
-                                    Value="48"
-                                    ValueChanged="OnIconSizeSliderValueChanged" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Show Icon Labels -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Show Icon Labels"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Display shortcut names underneath each icon."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="ShowLabelsToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Checked="OnSettingToggled"
-                                      Unchecked="OnSettingToggled" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Settings Button in Dock -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Settings Button in Dock"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Display a dedicated CleanSlate icon directly inside the app dock."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="ShowSettingsButtonToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Checked="OnSettingToggled"
-                                      Unchecked="OnSettingToggled" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Corner Recycle Bin -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Show Corner Recycle Bin"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Display a discreet Recycle Bin shortcut in the bottom-right corner."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="ShowCornerRecycleBinToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Checked="OnSettingToggled"
-                                      Unchecked="OnSettingToggled" />
-                        </Grid>
-                    </Border>
-                </StackPanel>
+                </Grid>
             </Border>
 
-            <!-- ========================================================= -->
-            <!-- 2. DOCK LAYOUT & GRID                                      -->
-            <!-- ========================================================= -->
-            <TextBlock Text="Dock Layout &amp; Grid" Style="{StaticResource SectionHeaderStyle}" />
+            <!-- ============================================================= -->
+            <!-- MAIN TWO-COLUMN SHELL (SIDEBAR + CONTENT)                     -->
+            <!-- ============================================================= -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="222" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-            <Border Style="{StaticResource GroupCardStyle}">
-                <StackPanel>
-                    <!-- Mini Desktop Mode -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Mini Desktop Mode"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Expand to a 1/4-screen mini desktop with freely arrangeable grid icons."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="MiniDesktopToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Checked="OnSettingToggled"
-                                      Unchecked="OnSettingToggled" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Dock & Grid Dimensions -->
-                    <Border x:Name="DockSizeCard" Style="{StaticResource SettingRowStyle}">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="Dock &amp; Grid Dimensions"
-                                               FontSize="13.5"
-                                               FontWeight="SemiBold"
-                                               Foreground="#F0FFFFFF" />
-                                    <TextBlock Text="Presets or custom grid columns × rows and pixel bounds."
-                                               FontSize="11.5"
-                                               Foreground="#7AFFFFFF"
-                                               TextWrapping="Wrap"
-                                               Margin="0,2,0,0" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button x:Name="DockSizeSmallButton"
-                                            Padding="9,5"
-                                            Content="Small"
-                                            Style="{StaticResource ActionButtonStyle}"
-                                            Click="OnDockSizePresetClick"
-                                            Tag="440,320" />
-                                    <Button x:Name="DockSizeDefaultButton"
-                                            Margin="5,0,0,0"
-                                            Padding="9,5"
-                                            Content="Default"
-                                            Style="{StaticResource ActionButtonStyle}"
-                                            Click="OnDockSizePresetClick"
-                                            Tag="520,360" />
-                                    <Button x:Name="DockSizeLargeButton"
-                                            Margin="5,0,0,0"
-                                            Padding="9,5"
-                                            Content="Large"
-                                            Style="{StaticResource ActionButtonStyle}"
-                                            Click="OnDockSizePresetClick"
-                                            Tag="680,440" />
-                                </StackPanel>
+                <!-- LEFT SIDEBAR -->
+                <Border Grid.Column="0"
+                        Background="{StaticResource SidebarBackgroundBrush}"
+                        BorderBrush="#222D40"
+                        BorderThickness="0,0,1,0"
+                        CornerRadius="0,0,0,13">
+                    <DockPanel Margin="14,22,14,16">
+                        <!-- Brand Header -->
+                        <StackPanel DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,22">
+                            <!-- Glowing CleanSlate Logo Badge -->
+                            <Grid Width="76" Height="76" HorizontalAlignment="Center">
+                                <Border Width="64"
+                                        Height="64"
+                                        CornerRadius="16"
+                                        Opacity="0.42">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#2DD4BF" Offset="0.0" />
+                                            <GradientStop Color="#EAB308" Offset="0.52" />
+                                            <GradientStop Color="#EC4899" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.Effect>
+                                        <BlurEffect Radius="18" />
+                                    </Border.Effect>
+                                </Border>
+                                <Image Source="Assets/CleanSlateLogo.png"
+                                       Width="66"
+                                       Height="66"
+                                       Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       SnapsToDevicePixels="True" />
                             </Grid>
 
-                            <!-- Custom cols/rows and width/height inputs -->
-                            <Border Margin="0,10,0,2"
-                                    Padding="10,8"
-                                    Background="#14FFFFFF"
-                                    CornerRadius="7"
-                                    BorderBrush="#18FFFFFF"
-                                    BorderThickness="1">
+                            <TextBlock Text="CleanSlate"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       Foreground="#F8FAFC"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,12,0,2" />
+                            <TextBlock x:Name="SidebarVersionText"
+                                       Text="v1.2.0 · SETTINGS"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="#94A3B8"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Auto-saves on summon"
+                                       FontSize="11"
+                                       Foreground="#64748B"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+
+                        <!-- Navigation Pills -->
+                        <StackPanel VerticalAlignment="Top">
+                            <RadioButton x:Name="NavAppearanceRadio"
+                                         Content="Appearance &amp; Icons"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         IsChecked="True"
+                                         Checked="OnSidebarNavChanged"
+                                         Tag="M 11.5,1.5 L 14.5,4.5 L 5.5,13.5 L 2,14.5 L 3,11 Z M 9.5,3.5 L 12.5,6.5" />
+
+                            <RadioButton x:Name="NavLayoutRadio"
+                                         Content="Dock &amp; Grid Layout"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="OnSidebarNavChanged"
+                                         Tag="M 1.5,1.5 H 6.5 V 6.5 H 1.5 Z M 9.5,1.5 H 14.5 V 6.5 H 9.5 Z M 1.5,9.5 H 6.5 V 14.5 H 1.5 Z M 9.5,9.5 H 14.5 V 14.5 H 9.5 Z" />
+
+                            <RadioButton x:Name="NavShortcutsRadio"
+                                         Content="Shortcuts &amp; Search"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="OnSidebarNavChanged"
+                                         Tag="M 1.5,3.5 H 14.5 V 12.5 H 1.5 Z M 4,6.5 H 5.5 M 7.25,6.5 H 8.75 M 10.5,6.5 H 12 M 4.5,9.5 H 11.5" />
+
+                            <RadioButton x:Name="NavAdvancedRadio"
+                                         Content="Advanced Settings"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="OnSidebarNavChanged"
+                                         Tag="M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2.5 V 5.5 M 10.5,6.5 V 9.5 M 6.5,10.5 V 13.5" />
+
+                            <RadioButton x:Name="NavAboutRadio"
+                                         Content="About &amp; Docs"
+                                         Style="{StaticResource SidebarNavButtonStyle}"
+                                         Checked="OnSidebarNavChanged"
+                                         Tag="M 8,1.5 A 6.5,6.5 0 1 1 7.99,1.5 Z M 8,7.2 V 11.2 M 8,4.8 V 5.2" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- RIGHT CONTENT PANE -->
+                <Grid Grid.Column="1">
+                    <ScrollViewer x:Name="ContentScrollViewer"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  BorderThickness="0"
+                                  Padding="0">
+                        <StackPanel Margin="20,14,20,16">
+
+                            <!-- Dynamic Page Header -->
+                            <StackPanel Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PageTitleText"
+                                               Text="Appearance &amp; Icons"
+                                               FontSize="19"
+                                               FontWeight="Bold"
+                                               Foreground="#F8FAFC"
+                                               VerticalAlignment="Center" />
+                                    <Border Margin="12,0,0,0"
+                                            Padding="9,3"
+                                            CornerRadius="6"
+                                            Background="#1E2736"
+                                            BorderBrush="#2E3B52"
+                                            BorderThickness="1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="ActiveProfileBadgeText"
+                                                   Text="Active Mode: Floating Dock"
+                                                   FontSize="11"
+                                                   FontWeight="Medium"
+                                                   Foreground="#CBD5E1" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="PageSubtitleText"
+                                           Text="Customize shortcut sizing, visibility, and dock behaviors."
+                                           FontSize="12.5"
+                                           Foreground="#8494AB"
+                                           Margin="0,4,0,0" />
+                            </StackPanel>
+
+                            <!-- ================================================= -->
+                            <!-- LIVE PREVIEW CARD                                 -->
+                            <!-- ================================================= -->
+                            <Border x:Name="LivePreviewCard" Style="{StaticResource GlassCardStyle}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource CardHeaderBorderStyle}">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 7,1 L 8.6,5.4 L 13,7 L 8.6,8.6 L 7,13 L 5.4,8.6 L 1,7 L 5.4,5.4 Z"
+                                                      Width="13"
+                                                      Height="13"
+                                                      Stretch="Uniform"
+                                                      Fill="#38BDF8"
+                                                      Margin="0,0,8,0"
+                                                      VerticalAlignment="Center" />
+                                                <TextBlock Text="Live Preview"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#E2E8F0"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="PreviewGridInfoText"
+                                                       Text="5 × 4 grid · 520 × 360 px"
+                                                       FontSize="11"
+                                                       Foreground="#7C8FA9"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Authentic Live CleanSlate Dock Canvas -->
+                                    <Border Background="{StaticResource PreviewGridBrush}"
+                                            CornerRadius="0,0,11,11"
+                                            Height="184"
+                                            ClipToBounds="True">
+                                        <Grid>
+                                            <!-- Real Desktop Wallpaper Layer (subtle dim so floating icons pop) -->
+                                            <Image x:Name="PreviewWallpaperImage"
+                                                   Stretch="UniformToFill"
+                                                   Opacity="0.62"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                   IsHitTestVisible="False" />
+                                            <Border Background="#420B1018" IsHitTestVisible="False" />
+
+                                            <!-- True-to-Scale Proportional Viewport of CleanSlate Dock -->
+                                            <Viewbox Stretch="Uniform"
+                                                     HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center"
+                                                     Margin="14,10">
+                                                <Border x:Name="PreviewDockFrame"
+                                                        Width="520"
+                                                        Height="360"
+                                                        CornerRadius="14"
+                                                        Padding="14"
+                                                        Background="#120F172A"
+                                                        BorderBrush="#4094A3B8"
+                                                        BorderThickness="1.5">
+                                                    <Grid>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="*" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+
+                                                        <!-- Clipped Dock Items Area -->
+                                                        <Grid Grid.Row="0" ClipToBounds="True">
+                                                            <Canvas x:Name="PreviewMiniGridCanvas"
+                                                                    IsHitTestVisible="False"
+                                                                    Visibility="Collapsed" />
+                                                            <Canvas x:Name="PreviewItemsHost"
+                                                                    HorizontalAlignment="Left"
+                                                                    VerticalAlignment="Top" />
+                                                        </Grid>
+
+                                                        <!-- Optional Bottom-Right Corner Recycle Bin -->
+                                                        <Border x:Name="PreviewCornerRecycleBin"
+                                                                Grid.Row="1"
+                                                                Width="38"
+                                                                Height="34"
+                                                                Margin="0,4,0,0"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Bottom"
+                                                                Opacity="0.72"
+                                                                Visibility="Collapsed">
+                                                            <Image x:Name="PreviewCornerRecycleBinImage"
+                                                                   Width="26"
+                                                                   Height="26"
+                                                                   Stretch="Uniform"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                            </Viewbox>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- ================================================= -->
+                            <!-- ICON SIZE CARD                                    -->
+                            <!-- ================================================= -->
+                            <Border x:Name="IconSizeCard" Style="{StaticResource GlassCardStyle}" Padding="16,14">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="175" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
 
-                                    <!-- Columns x Rows input -->
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Grid:"
+                                    <!-- Left Icon Badge -->
+                                    <Border Grid.Column="0"
+                                            Width="40"
+                                            Height="40"
+                                            CornerRadius="10"
+                                            Background="#222B3B"
+                                            BorderBrush="#313F56"
+                                            BorderThickness="1"
+                                            Margin="0,0,14,0"
+                                            VerticalAlignment="Center">
+                                        <Path Data="M 9,2 H 14 V 7 M 14,2 L 8.5,7.5 M 7,14 H 2 V 9 M 2,14 L 7.5,8.5"
+                                              Width="16"
+                                              Height="16"
+                                              Stretch="Uniform"
+                                              Stroke="#94A3B8"
+                                              StrokeThickness="1.6"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round" />
+                                    </Border>
+
+                                    <!-- Title & Subtitle -->
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
+                                        <TextBlock Text="Icon Size"
+                                                   FontSize="13.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#F8FAFC" />
+                                        <TextBlock Text="Adjust shortcut icon dimensions in Dock and Mini Desktop modes."
                                                    FontSize="11.5"
-                                                   Foreground="#A0FFFFFF"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,5,0" />
-                                        <TextBox x:Name="CustomColsTextBox"
-                                                 Width="32"
-                                                 Height="25"
-                                                 VerticalContentAlignment="Center"
-                                                 HorizontalContentAlignment="Center"
-                                                 FontSize="12"
-                                                 Foreground="#FFFFFF"
-                                                 Background="#24262C"
-                                                 BorderBrush="#38FFFFFF"
-                                                 BorderThickness="1"
-                                                 TextChanged="OnCustomColsRowsTextChanged"
-                                                 PreviewKeyDown="OnCustomInputPreviewKeyDown"
-                                                 LostFocus="OnCustomInputLostFocus" />
-                                        <TextBlock Text="×"
-                                                   FontSize="11.5"
-                                                   Foreground="#88FFFFFF"
-                                                   VerticalAlignment="Center"
-                                                   Margin="4,0,4,0" />
-                                        <TextBox x:Name="CustomRowsTextBox"
-                                                 Width="32"
-                                                 Height="25"
-                                                 VerticalContentAlignment="Center"
-                                                 HorizontalContentAlignment="Center"
-                                                 FontSize="12"
-                                                 Foreground="#FFFFFF"
-                                                 Background="#24262C"
-                                                 BorderBrush="#38FFFFFF"
-                                                 BorderThickness="1"
-                                                 TextChanged="OnCustomColsRowsTextChanged"
-                                                 PreviewKeyDown="OnCustomInputPreviewKeyDown"
-                                                 LostFocus="OnCustomInputLostFocus" />
-                                        <TextBlock Text="cells"
-                                                   FontSize="11"
-                                                   Foreground="#88FFFFFF"
-                                                   VerticalAlignment="Center"
-                                                   Margin="4,0,14,0" />
+                                                   Foreground="#8494AB"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,2,0,0" />
                                     </StackPanel>
 
-                                    <!-- Width x Height px input -->
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="Size:"
-                                                   FontSize="11.5"
-                                                   Foreground="#A0FFFFFF"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,5,0" />
-                                        <TextBox x:Name="CustomWidthTextBox"
-                                                 Width="42"
-                                                 Height="25"
-                                                 VerticalContentAlignment="Center"
-                                                 HorizontalContentAlignment="Center"
-                                                 FontSize="12"
-                                                 Foreground="#FFFFFF"
-                                                 Background="#24262C"
-                                                 BorderBrush="#38FFFFFF"
-                                                 BorderThickness="1"
-                                                 TextChanged="OnCustomWidthHeightTextChanged"
-                                                 PreviewKeyDown="OnCustomInputPreviewKeyDown"
-                                                 LostFocus="OnCustomInputLostFocus" />
-                                        <TextBlock Text="×"
-                                                   FontSize="11.5"
-                                                   Foreground="#88FFFFFF"
-                                                   VerticalAlignment="Center"
-                                                   Margin="4,0,4,0" />
-                                        <TextBox x:Name="CustomHeightTextBox"
-                                                 Width="42"
-                                                 Height="25"
-                                                 VerticalContentAlignment="Center"
-                                                 HorizontalContentAlignment="Center"
-                                                 FontSize="12"
-                                                 Foreground="#FFFFFF"
-                                                 Background="#24262C"
-                                                 BorderBrush="#38FFFFFF"
-                                                 BorderThickness="1"
-                                                 TextChanged="OnCustomWidthHeightTextChanged"
-                                                 PreviewKeyDown="OnCustomInputPreviewKeyDown"
-                                                 LostFocus="OnCustomInputLostFocus" />
-                                        <TextBlock Text="px"
-                                                   FontSize="11"
-                                                   Foreground="#88FFFFFF"
-                                                   VerticalAlignment="Center"
-                                                   Margin="4,0,8,0" />
-                                    </StackPanel>
-
-                                    <!-- Apply Button -->
-                                    <Button x:Name="ApplyCustomSizeButton"
+                                    <!-- Cyan Slider -->
+                                    <Slider x:Name="IconSizeSlider"
                                             Grid.Column="2"
-                                            Content="Apply"
-                                            Padding="10,4"
-                                            FontSize="11.5"
-                                            Style="{StaticResource ActionButtonStyle}"
-                                            Click="OnApplyCustomSizeClick" />
+                                            Style="{StaticResource CyanGlowSliderStyle}"
+                                            Minimum="24"
+                                            Maximum="96"
+                                            TickFrequency="4"
+                                            IsSnapToTickEnabled="True"
+                                            Value="48"
+                                            Margin="0,0,14,0"
+                                            ValueChanged="OnIconSizeSliderValueChanged" />
+
+                                    <!-- Size Pill + (- / +) Stepper -->
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center" Width="62">
+                                        <Border Background="#131924"
+                                                BorderBrush="#2D3A4F"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="6,3"
+                                                Margin="0,0,0,5">
+                                            <TextBlock x:Name="IconSizeValueText"
+                                                       Text="48 px"
+                                                       FontSize="11.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#E2E8F0"
+                                                       HorizontalAlignment="Center" />
+                                        </Border>
+                                        <UniformGrid Columns="2" Height="22">
+                                            <Button x:Name="IconSizeDecButton"
+                                                    Content="−"
+                                                    Style="{StaticResource StepperButtonStyle}"
+                                                    Margin="0,0,2,0"
+                                                    Click="OnIconSizeStepDownClick" />
+                                            <Button x:Name="IconSizeIncButton"
+                                                    Content="+"
+                                                    Style="{StaticResource StepperButtonStyle}"
+                                                    Margin="2,0,0,0"
+                                                    Click="OnIconSizeStepUpClick" />
+                                        </UniformGrid>
+                                    </StackPanel>
                                 </Grid>
                             </Border>
+
+                            <!-- ================================================= -->
+                            <!-- VISIBILITY & PREFERENCES CARD                     -->
+                            <!-- ================================================= -->
+                            <Border x:Name="VisibilityCard" Style="{StaticResource GlassCardStyle}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource CardHeaderBorderStyle}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="M 1,8 C 3.5,3.5 12.5,3.5 15,8 C 12.5,12.5 3.5,12.5 1,8 Z M 8,5.8 A 2.2,2.2 0 1 1 7.99,5.8 Z"
+                                                  Width="15"
+                                                  Height="15"
+                                                  Stretch="Uniform"
+                                                  Stroke="#94A3B8"
+                                                  StrokeThickness="1.4"
+                                                  Fill="Transparent"
+                                                  Margin="0,0,9,0" />
+                                            <TextBlock Text="Visibility &amp; Preferences"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#E2E8F0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Show Icon Labels -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Show Icon Labels"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Display shortcut names underneath each icon."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox x:Name="ShowLabelsToggle"
+                                                      Grid.Column="1"
+                                                      Style="{StaticResource FluentToggleSwitchStyle}"
+                                                      Checked="OnSettingToggled"
+                                                      Unchecked="OnSettingToggled" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <!-- Settings Button in Dock -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Settings Button in Dock"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Display a dedicated CleanSlate icon inside the app dock."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox x:Name="ShowSettingsButtonToggle"
+                                                      Grid.Column="1"
+                                                      Style="{StaticResource FluentToggleSwitchStyle}"
+                                                      Checked="OnSettingToggled"
+                                                      Unchecked="OnSettingToggled" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <!-- Show Corner Recycle Bin -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Show Corner Recycle Bin"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Display a discreet Recycle Bin shortcut in the bottom-right corner."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox x:Name="ShowCornerRecycleBinToggle"
+                                                      Grid.Column="1"
+                                                      Style="{StaticResource FluentToggleSwitchStyle}"
+                                                      Checked="OnSettingToggled"
+                                                      Unchecked="OnSettingToggled" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- ================================================= -->
+                            <!-- DOCK LAYOUT & GRID CARD                           -->
+                            <!-- ================================================= -->
+                            <Border x:Name="DockLayoutCard" Style="{StaticResource GlassCardStyle}">
+                                <StackPanel>
+                                    <Border Style="{StaticResource CardHeaderBorderStyle}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="M 1.5,2.5 H 14.5 V 13.5 H 1.5 Z M 1.5,6 H 14.5 M 6,6 V 13.5"
+                                                  Width="14"
+                                                  Height="14"
+                                                  Stretch="Uniform"
+                                                  Stroke="#94A3B8"
+                                                  StrokeThickness="1.4"
+                                                  Fill="Transparent"
+                                                  Margin="0,0,9,0" />
+                                            <TextBlock Text="Dock Layout &amp; Grid"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#E2E8F0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Mini Desktop Mode -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Mini Desktop Mode"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Expand to a 1/4-screen mini desktop with freely arrangeable grid icons."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox x:Name="MiniDesktopToggle"
+                                                      Grid.Column="1"
+                                                      Style="{StaticResource FluentToggleSwitchStyle}"
+                                                      Checked="OnSettingToggled"
+                                                      Unchecked="OnSettingToggled" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <!-- Dock & Grid Dimensions -->
+                                    <Border x:Name="DockSizeCard" Style="{StaticResource SettingRowStyle}">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,14,0">
+                                                    <TextBlock Text="Dock &amp; Grid Dimensions"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#F8FAFC" />
+                                                    <TextBlock Text="Presets or custom grid columns × rows and pixel bounds."
+                                                               FontSize="11.5"
+                                                               Foreground="#8494AB"
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+
+                                                <!-- Segmented Preset Container -->
+                                                <Border Grid.Column="1"
+                                                        Background="#121822"
+                                                        BorderBrush="#273245"
+                                                        BorderThickness="1"
+                                                        CornerRadius="9"
+                                                        Padding="3"
+                                                        VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Button x:Name="DockSizeSmallButton"
+                                                                Content="Small"
+                                                                Style="{StaticResource PresetSegmentButtonStyle}"
+                                                                Click="OnDockSizePresetClick"
+                                                                Tag="440,320" />
+                                                        <Button x:Name="DockSizeDefaultButton"
+                                                                Margin="3,0,0,0"
+                                                                Content="Default"
+                                                                Style="{StaticResource PresetSegmentButtonStyle}"
+                                                                Click="OnDockSizePresetClick"
+                                                                Tag="520,360" />
+                                                        <Button x:Name="DockSizeLargeButton"
+                                                                Margin="3,0,0,0"
+                                                                Content="Large"
+                                                                Style="{StaticResource PresetSegmentButtonStyle}"
+                                                                Click="OnDockSizePresetClick"
+                                                                Tag="680,440" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+
+                                            <!-- Custom Grid & Size Strip -->
+                                            <Border Margin="0,12,0,2"
+                                                    Padding="12,9"
+                                                    Background="#141A26"
+                                                    CornerRadius="9"
+                                                    BorderBrush="#263144"
+                                                    BorderThickness="1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <!-- Grid Cols x Rows with inline steppers -->
+                                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="Grid:"
+                                                                   FontSize="12"
+                                                                   Foreground="#94A3B8"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="0,0,7,0" />
+
+                                                        <Border Background="#121822" BorderBrush="#2D3A4F" BorderThickness="1" CornerRadius="6" Padding="2,1">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBox x:Name="CustomColsTextBox"
+                                                                         Width="28"
+                                                                         Height="24"
+                                                                         Background="Transparent"
+                                                                         BorderThickness="0"
+                                                                         Foreground="#F8FAFC"
+                                                                         CaretBrush="#38BDF8"
+                                                                         FontSize="12.5"
+                                                                         FontWeight="SemiBold"
+                                                                         VerticalContentAlignment="Center"
+                                                                         HorizontalContentAlignment="Center"
+                                                                         TextChanged="OnCustomColsRowsTextChanged"
+                                                                         PreviewKeyDown="OnCustomInputPreviewKeyDown"
+                                                                         LostFocus="OnCustomInputLostFocus" />
+                                                                <StackPanel VerticalAlignment="Center" Margin="0,0,1,0">
+                                                                    <Button Style="{StaticResource TinySpinButtonStyle}" Click="OnColsStepUpClick" ToolTip="Increase columns">
+                                                                        <Path Data="M 0,4 L 3,1 L 6,4" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
+                                                                    </Button>
+                                                                    <Button Style="{StaticResource TinySpinButtonStyle}" Click="OnColsStepDownClick" ToolTip="Decrease columns">
+                                                                        <Path Data="M 0,1 L 3,4 L 6,1" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
+                                                                    </Button>
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <TextBlock Text="×"
+                                                                   FontSize="12"
+                                                                   Foreground="#64748B"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="6,0" />
+
+                                                        <Border Background="#121822" BorderBrush="#2D3A4F" BorderThickness="1" CornerRadius="6" Padding="2,1">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBox x:Name="CustomRowsTextBox"
+                                                                         Width="28"
+                                                                         Height="24"
+                                                                         Background="Transparent"
+                                                                         BorderThickness="0"
+                                                                         Foreground="#F8FAFC"
+                                                                         CaretBrush="#38BDF8"
+                                                                         FontSize="12.5"
+                                                                         FontWeight="SemiBold"
+                                                                         VerticalContentAlignment="Center"
+                                                                         HorizontalContentAlignment="Center"
+                                                                         TextChanged="OnCustomColsRowsTextChanged"
+                                                                         PreviewKeyDown="OnCustomInputPreviewKeyDown"
+                                                                         LostFocus="OnCustomInputLostFocus" />
+                                                                <StackPanel VerticalAlignment="Center" Margin="0,0,1,0">
+                                                                    <Button Style="{StaticResource TinySpinButtonStyle}" Click="OnRowsStepUpClick" ToolTip="Increase rows">
+                                                                        <Path Data="M 0,4 L 3,1 L 6,4" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
+                                                                    </Button>
+                                                                    <Button Style="{StaticResource TinySpinButtonStyle}" Click="OnRowsStepDownClick" ToolTip="Decrease rows">
+                                                                        <Path Data="M 0,1 L 3,4 L 6,1" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.2" />
+                                                                    </Button>
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Border>
+
+                                                        <TextBlock Text="cells"
+                                                                   FontSize="11.5"
+                                                                   Foreground="#64748B"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="6,0,16,0" />
+                                                    </StackPanel>
+
+                                                    <!-- Size Width x Height px -->
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="Size:"
+                                                                   FontSize="12"
+                                                                   Foreground="#94A3B8"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="0,0,7,0" />
+                                                        <TextBox x:Name="CustomWidthTextBox"
+                                                                 Width="48"
+                                                                 Style="{StaticResource DarkInputTextBoxStyle}"
+                                                                 TextChanged="OnCustomWidthHeightTextChanged"
+                                                                 PreviewKeyDown="OnCustomInputPreviewKeyDown"
+                                                                 LostFocus="OnCustomInputLostFocus" />
+                                                        <TextBlock Text="×"
+                                                                   FontSize="12"
+                                                                   Foreground="#64748B"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="6,0" />
+                                                        <TextBox x:Name="CustomHeightTextBox"
+                                                                 Width="48"
+                                                                 Style="{StaticResource DarkInputTextBoxStyle}"
+                                                                 TextChanged="OnCustomWidthHeightTextChanged"
+                                                                 PreviewKeyDown="OnCustomInputPreviewKeyDown"
+                                                                 LostFocus="OnCustomInputLostFocus" />
+                                                        <TextBlock Text="px"
+                                                                   FontSize="11.5"
+                                                                   Foreground="#64748B"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="6,0,10,0" />
+                                                    </StackPanel>
+
+                                                    <!-- Apply Changes Gradient Button -->
+                                                    <Button x:Name="ApplyCustomSizeButton"
+                                                            Grid.Column="2"
+                                                            Content="Apply Changes"
+                                                            Style="{StaticResource PrimaryGradientButtonStyle}"
+                                                            Click="OnApplyCustomSizeClick" />
+                                                </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- ================================================= -->
+                            <!-- SHORTCUTS & SEARCH CARD                           -->
+                            <!-- ================================================= -->
+                            <Border x:Name="ShortcutsCard" Style="{StaticResource GlassCardStyle}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <Border Style="{StaticResource CardHeaderBorderStyle}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="M 1.5,3.5 H 14.5 V 12.5 H 1.5 Z M 4,6.5 H 5.5 M 7.25,6.5 H 8.75 M 10.5,6.5 H 12 M 4.5,9.5 H 11.5"
+                                                  Width="15"
+                                                  Height="15"
+                                                  Stretch="Uniform"
+                                                  Stroke="#38BDF8"
+                                                  StrokeThickness="1.4"
+                                                  Fill="Transparent"
+                                                  Margin="0,0,9,0" />
+                                            <TextBlock Text="Keyboard Shortcuts &amp; Inline Search"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#E2E8F0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Global Summon Hotkey -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Global Summon Hotkey"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Press anywhere to toggle CleanSlate over open windows."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button x:Name="SummonShortcutButton"
+                                                        MinWidth="112"
+                                                        Content="Ctrl+Alt+Space"
+                                                        FontWeight="SemiBold"
+                                                        Style="{StaticResource ActionButtonStyle}"
+                                                        Click="OnSummonShortcutButtonClick" />
+                                                <Button x:Name="ClearSummonShortcutButton"
+                                                        Margin="6,0,0,0"
+                                                        Padding="10,6"
+                                                        Content="Off"
+                                                        Style="{StaticResource ActionButtonStyle}"
+                                                        Click="OnClearSummonShortcutClick" />
+                                                <Button x:Name="ResetSummonShortcutButton"
+                                                        Margin="6,0,0,0"
+                                                        Padding="10,6"
+                                                        Content="Reset"
+                                                        Style="{StaticResource ActionButtonStyle}"
+                                                        Click="OnResetSummonShortcutClick" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <!-- Enable Search Bar -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Enable Search Bar"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Allow opening the inline search bar to filter and launch shortcuts."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox x:Name="EnableSearchToggle"
+                                                      Grid.Column="1"
+                                                      Style="{StaticResource FluentToggleSwitchStyle}"
+                                                      Checked="OnSettingToggled"
+                                                      Unchecked="OnSettingToggled" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <!-- Search Keybind -->
+                                    <Border x:Name="SearchKeybindCard" Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Search Keybind"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Key pressed inside the dock to open search (default: /)."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button x:Name="SearchShortcutButton"
+                                                        MinWidth="76"
+                                                        Content="/"
+                                                        FontWeight="SemiBold"
+                                                        Style="{StaticResource ActionButtonStyle}"
+                                                        Click="OnSearchShortcutButtonClick" />
+                                                <Button x:Name="ResetSearchShortcutButton"
+                                                        Margin="6,0,0,0"
+                                                        Padding="10,6"
+                                                        Content="Reset"
+                                                        Style="{StaticResource ActionButtonStyle}"
+                                                        Click="OnResetSearchShortcutClick" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- ================================================= -->
+                            <!-- ADVANCED SETTINGS (SYSTEM & MAINTENANCE) CARD     -->
+                            <!-- ================================================= -->
+                            <Border x:Name="AdvancedCard" Style="{StaticResource GlassCardStyle}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <Border Style="{StaticResource CardHeaderBorderStyle}">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Path Data="M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2.5 V 5.5 M 10.5,6.5 V 9.5 M 6.5,10.5 V 13.5"
+                                                  Width="15"
+                                                  Height="15"
+                                                  Stretch="Uniform"
+                                                  Stroke="#38BDF8"
+                                                  StrokeThickness="1.4"
+                                                  Fill="Transparent"
+                                                  Margin="0,0,9,0" />
+                                            <TextBlock Text="System &amp; Maintenance"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#E2E8F0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Launch on Startup -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Launch on Windows Startup"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock Text="Start CleanSlate automatically when you sign in to Windows."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox x:Name="LaunchOnStartupToggle"
+                                                      Grid.Column="1"
+                                                      Style="{StaticResource FluentToggleSwitchStyle}"
+                                                      Checked="OnStartupToggled"
+                                                      Unchecked="OnStartupToggled" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <!-- Transfer Desktop to Dock -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Transfer Desktop to Dock"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock x:Name="TransferStatusText"
+                                                           Text="Transfer all desktop shortcuts and files back into the CleanSlate dock."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <Button x:Name="TransferIconsButton"
+                                                    Grid.Column="1"
+                                                    Content="Transfer All"
+                                                    Style="{StaticResource ActionButtonStyle}"
+                                                    VerticalAlignment="Center"
+                                                    Click="OnTransferDesktopToDockClick" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Style="{StaticResource RowDividerStyle}" />
+
+                                    <!-- Restore Desktop Shortcuts -->
+                                    <Border Style="{StaticResource SettingRowStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,14,0">
+                                                <TextBlock Text="Restore Desktop Shortcuts"
+                                                           FontSize="13.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#F8FAFC" />
+                                                <TextBlock x:Name="RestoreStatusText"
+                                                           Text="Restore all managed app shortcuts and the Recycle Bin back onto your Windows desktop."
+                                                           FontSize="11.5"
+                                                           Foreground="#8494AB"
+                                                           TextWrapping="Wrap"
+                                                           Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <Button x:Name="RestoreIconsButton"
+                                                    Grid.Column="1"
+                                                    Content="Restore All"
+                                                    Style="{StaticResource ActionButtonStyle}"
+                                                    VerticalAlignment="Center"
+                                                    Click="OnResetDesktopIconsClick" />
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- ================================================= -->
+                            <!-- ABOUT & DOCS (UPDATES + LINKS) CARD               -->
+                            <!-- ================================================= -->
+                            <StackPanel x:Name="AboutCard" Visibility="Collapsed">
+                                <!-- Software Updates Card -->
+                                <Border Style="{StaticResource GlassCardStyle}">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource CardHeaderBorderStyle}">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 8,2 V 10 M 4.5,6.5 L 8,10 L 11.5,6.5 M 2.5,13.5 H 13.5"
+                                                      Width="14"
+                                                      Height="14"
+                                                      Stretch="Uniform"
+                                                      Stroke="#38BDF8"
+                                                      StrokeThickness="1.5"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      Fill="Transparent"
+                                                      Margin="0,0,9,0" />
+                                                <TextBlock Text="Software Updates"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#E2E8F0" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Style="{StaticResource SettingRowStyle}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,14,0">
+                                                    <TextBlock Text="GitHub Releases Auto-Updater"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#F8FAFC" />
+                                                    <TextBlock x:Name="UpdateStatusText"
+                                                               Text="Installed version: v1.2.0"
+                                                               FontSize="11.5"
+                                                               Foreground="#8494AB"
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button x:Name="InstallUpdateButton"
+                                                            Content="Install Update"
+                                                            Style="{StaticResource PrimaryGradientButtonStyle}"
+                                                            Visibility="Collapsed"
+                                                            Margin="0,0,8,0"
+                                                            Click="OnInstallUpdateClick" />
+                                                    <Button x:Name="CheckUpdatesButton"
+                                                            Content="Check for Updates"
+                                                            Style="{StaticResource ActionButtonStyle}"
+                                                            Click="OnCheckForUpdatesClick" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- About CleanSlate Card -->
+                                <Border Style="{StaticResource GlassCardStyle}">
+                                    <StackPanel>
+                                        <Border Style="{StaticResource CardHeaderBorderStyle}">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 8,1.5 A 6.5,6.5 0 1 1 7.99,1.5 Z M 8,7.2 V 11.2 M 8,4.8 V 5.2"
+                                                      Width="14"
+                                                      Height="14"
+                                                      Stretch="Uniform"
+                                                      Stroke="#94A3B8"
+                                                      StrokeThickness="1.4"
+                                                      Fill="Transparent"
+                                                      Margin="0,0,9,0" />
+                                                <TextBlock Text="About CleanSlate"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#E2E8F0" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Style="{StaticResource SettingRowStyle}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,14,0">
+                                                    <TextBlock x:Name="AboutVersionText"
+                                                               Text="CleanSlate v1.2.0"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#F8FAFC" />
+                                                    <TextBlock Text="Lightweight native WPF desktop dock &amp; mini-desktop for Windows 10 &amp; 11."
+                                                               FontSize="11.5"
+                                                               Foreground="#8494AB"
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Content="Open GitHub"
+                                                        Style="{StaticResource ActionButtonStyle}"
+                                                        VerticalAlignment="Center"
+                                                        Click="OnOpenGitHubClick" />
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Style="{StaticResource RowDividerStyle}" />
+
+                                        <Border Style="{StaticResource SettingRowStyle}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,14,0">
+                                                    <TextBlock Text="Installation Directory"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#F8FAFC" />
+                                                    <TextBlock x:Name="AboutInstallPathText"
+                                                               Text="Local app folder"
+                                                               FontSize="11.5"
+                                                               Foreground="#8494AB"
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1"
+                                                        Content="Open Folder"
+                                                        Style="{StaticResource ActionButtonStyle}"
+                                                        VerticalAlignment="Center"
+                                                        Click="OnOpenInstallFolderClick" />
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
                         </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
+                    </ScrollViewer>
 
-            <!-- ========================================================= -->
-            <!-- 3. SHORTCUTS & SEARCH                                      -->
-            <!-- ========================================================= -->
-            <TextBlock Text="Shortcuts &amp; Search" Style="{StaticResource SectionHeaderStyle}" />
-
-            <Border Style="{StaticResource GroupCardStyle}">
-                <StackPanel>
-                    <!-- Global Summon Hotkey -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Global Summon Hotkey"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Press anywhere to toggle CleanSlate over open windows."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="SummonShortcutButton"
-                                        MinWidth="104"
-                                        Content="Ctrl+Alt+Space"
-                                        FontWeight="SemiBold"
-                                        Style="{StaticResource ActionButtonStyle}"
-                                        Click="OnSummonShortcutButtonClick" />
-                                <Button x:Name="ClearSummonShortcutButton"
-                                        Margin="5,0,0,0"
-                                        Padding="8,5"
-                                        Content="Off"
-                                        Style="{StaticResource ActionButtonStyle}"
-                                        Click="OnClearSummonShortcutClick" />
-                                <Button x:Name="ResetSummonShortcutButton"
-                                        Margin="5,0,0,0"
-                                        Padding="8,5"
-                                        Content="Reset"
-                                        Style="{StaticResource ActionButtonStyle}"
-                                        Click="OnResetSummonShortcutClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Enable Search Bar -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Enable Search Bar"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Allow opening the inline search bar to filter and launch shortcuts."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="EnableSearchToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Checked="OnSettingToggled"
-                                      Unchecked="OnSettingToggled" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Search Keybind inside Dock -->
-                    <Border x:Name="SearchKeybindCard" Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Search Keybind"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Key pressed inside the dock to open search (default: /)."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="SearchShortcutButton"
-                                        MinWidth="72"
-                                        Content="/"
-                                        FontWeight="SemiBold"
-                                        Style="{StaticResource ActionButtonStyle}"
-                                        Click="OnSearchShortcutButtonClick" />
-                                <Button x:Name="ResetSearchShortcutButton"
-                                        Margin="5,0,0,0"
-                                        Padding="8,5"
-                                        Content="Reset"
-                                        Style="{StaticResource ActionButtonStyle}"
-                                        Click="OnResetSearchShortcutClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- ========================================================= -->
-            <!-- 4. SYSTEM & MAINTENANCE                                    -->
-            <!-- ========================================================= -->
-            <TextBlock Text="System &amp; Maintenance" Style="{StaticResource SectionHeaderStyle}" />
-
-            <Border Style="{StaticResource GroupCardStyle}" Margin="0,0,0,4">
-                <StackPanel>
-                    <!-- Launch on Startup -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Launch on Windows Startup"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock Text="Start CleanSlate automatically when you sign in to Windows."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <CheckBox x:Name="LaunchOnStartupToggle"
-                                      Grid.Column="1"
-                                      Style="{StaticResource FluentToggleSwitchStyle}"
-                                      Checked="OnStartupToggled"
-                                      Unchecked="OnStartupToggled" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Transfer Desktop to Dock -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Transfer Desktop to Dock"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock x:Name="TransferStatusText"
-                                           Text="Transfer all desktop shortcuts and files back into the CleanSlate dock."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Button x:Name="TransferIconsButton"
-                                    Grid.Column="1"
-                                    Content="Transfer All"
-                                    Style="{StaticResource ActionButtonStyle}"
-                                    VerticalAlignment="Center"
-                                    Click="OnTransferDesktopToDockClick" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Reset Desktop Icons -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Restore Desktop Shortcuts"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock x:Name="RestoreStatusText"
-                                           Text="Restore all managed app shortcuts and the Recycle Bin back onto your Windows desktop."
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Button x:Name="RestoreIconsButton"
-                                    Grid.Column="1"
-                                    Content="Restore All"
-                                    Style="{StaticResource ActionButtonStyle}"
-                                    VerticalAlignment="Center"
-                                    Click="OnResetDesktopIconsClick" />
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource RowDividerStyle}" />
-
-                    <!-- Check for Updates -->
-                    <Border Style="{StaticResource SettingRowStyle}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Software Updates"
-                                           FontSize="13.5"
-                                           FontWeight="SemiBold"
-                                           Foreground="#F0FFFFFF" />
-                                <TextBlock x:Name="UpdateStatusText"
-                                           Text="Installed version: v1.1.0"
-                                           FontSize="11.5"
-                                           Foreground="#7AFFFFFF"
-                                           TextWrapping="Wrap"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1"
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <Button x:Name="InstallUpdateButton"
-                                        Content="Install Update"
-                                        Style="{StaticResource ActionButtonStyle}"
-                                        Visibility="Collapsed"
-                                        Margin="0,0,8,0"
-                                        Click="OnInstallUpdateClick" />
-                                <Button x:Name="CheckUpdatesButton"
-                                        Content="Check for Updates"
-                                        Style="{StaticResource ActionButtonStyle}"
-                                        Click="OnCheckForUpdatesClick" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                    <!-- Subtle Bottom-Right Resize Grip -->
+                    <Thumb HorizontalAlignment="Right"
+                           VerticalAlignment="Bottom"
+                           Width="16"
+                           Height="16"
+                           Margin="0,0,3,3"
+                           Cursor="SizeNWSE"
+                           DragDelta="OnResizeGripDragDelta">
+                        <Thumb.Template>
+                            <ControlTemplate TargetType="Thumb">
+                                <Border Background="Transparent">
+                                    <Path Data="M 11,4 L 4,11 M 11,8 L 8,11"
+                                          Stroke="#3B4B64"
+                                          StrokeThickness="1.3"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                </Border>
+                            </ControlTemplate>
+                        </Thumb.Template>
+                    </Thumb>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>
